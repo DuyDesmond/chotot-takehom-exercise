@@ -1,0 +1,16 @@
+.git
+.gitignore
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.venv
+venv
+__pycache__
+*.pyc
+BRIEF.md
+README.md
+ARCHITECTURE.md
+ASSUMPTIONS.md
+AI-NOTES.md
+AGENTS.md
+Makefile.example
