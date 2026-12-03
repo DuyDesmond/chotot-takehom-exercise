@@ -42,28 +42,18 @@ curl -s http://localhost:8080/livez
 curl -s http://localhost:8080/readyz
 
 # Submit a listing (returns 202 Accepted with status=pending)
-curl -i -X POST http://localhost:8080/v1/listings \
-  -H "Content-Type: application/json" \
-  -H "Idempotency-Key: demo-key-1" \
-  -d '{
-    "seller_id": "s-1005",
-    "title": "iPhone 14 Pro",
-    "description": "Good condition, original box",
-    "price_vnd": 6000000,
-    "category_id": "c-phones"
-  }'
+curl -i -X POST http://localhost:8080/v1/listings -H "Content-Type: application/json" -H "Idempotency-Key: demo-key-1" -d "{\"seller_id\":\"s-1005\",\"title\":\"iPhone 14 Pro\",\"description\":\"Good condition, original box\",\"price_vnd\":6000000,\"category_id\":\"c-phones\"}"
+```
 
+The listing-id for the above command is:
+lst-a025e0793ed14c129bc30db41e3df0f1
+
+```bash
 # Poll for moderation outcome
-curl -s http://localhost:8080/v1/listings/<listing-id>
+curl -s http://localhost:8080/v1/listings/lst-a025e0793ed14c129bc30db41e3df0f1
 
 # Apply a human moderator decision (when status is needs_human)
-curl -s -X POST http://localhost:8080/v1/listings/<listing-id>/decision \
-  -H "Content-Type: application/json" \
-  -d '{
-    "decision": "approve",
-    "moderator_id": "mod-1",
-    "note": "Verified seller identity"
-  }'
+curl -s -X POST http://localhost:8080/v1/listings/lst-a025e0793ed14c129bc30db41e3df0f1/decision -H "Content-Type: application/json" -d "{\"decision\":\"approve\",\"moderator_id\":\"mod-1\",\"note\":\"Verified seller identity\"}"
 ```
 
 ## Project Layout
