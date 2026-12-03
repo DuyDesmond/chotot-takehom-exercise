@@ -63,6 +63,7 @@ curl -s -X POST http://localhost:8080/v1/listings/lst-a025e0793ed14c129bc30db41e
 ├── ARCHITECTURE.md      # System design, concurrency, probes, production next steps
 ├── ASSUMPTIONS.md       # Explicit resolutions for brief ambiguities/contradictions
 ├── AI-NOTES.md          # Account of AI-assisted development
+├── GEMINI.md            # AI agent system prompt and rules
 ├── Makefile             # run / test contract
 ├── Dockerfile
 ├── compose.yaml         # Runtime stack (PostgreSQL 16 + API)
