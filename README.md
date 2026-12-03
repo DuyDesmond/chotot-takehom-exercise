@@ -1,52 +1,95 @@
-# Take-home starter kit: Listing Moderation Service
+# Listing Moderation Service
 
-This folder contains the API contract and seed data for the exercise. Start with
-`BRIEF.md`, sent alongside this zip in the same email. It contains the exercise, and
-§7 explains how to submit.
+Asynchronous HTTP service that accepts classified listings, evaluates moderation rules (R1–R5) in background workers backed by PostgreSQL, and supports human moderator resolution.
 
-| Path                          | What it is                                                                |
-| ----------------------------- | ------------------------------------------------------------------------- |
-| `BRIEF.md` (email attachment) | The exercise. Read this first, and read §3 and §5 carefully.              |
-| `openapi.yaml`                | The wire contract. What it defines is normative; adding to it is allowed. |
-| `seed/`                       | Sellers, categories and banned keywords. Load these at startup.           |
-| `Makefile.example`            | Reference only. `make run` and `make test` are the contract.              |
-| `.gitignore`                  | A starting point. Extend it with your own patterns.                       |
+## Prerequisites
 
-## Starting your repository
+- **Docker** (with Docker Compose v2)
+- **GNU Make**
+- **curl** (for manual API checks)
 
-This folder becomes your repository. Unzip it, then:
+No host Python toolchain is required — `make run` and `make test` run everything inside Docker.
 
-```
-git init
-git add .
-git commit -m "Starter kit"
-```
+## Quickstart
 
-Create a **private** repository on your own GitHub account and push to it. BRIEF.md §7
-covers how to give us access. Please keep the repository private.
+### Start the service
 
-Keep `seed/` as-is. It's plain JSON, so it adds no dependency to any language you build in.
-Write your own `Makefile`; `Makefile.example` shows the two targets it must provide. Once
-you have started, replace this README with your own. BRIEF.md §4 says what it should
-contain.
-
-## Checking your work before you submit
-
-```
+```bash
 make run
 ```
 
-The service should be answering the API within 180 seconds of `make run`, on a machine with an empty
-image cache and only `make`, Docker and `curl` installed. We run our own conformance
-suite against the running service once we have your submission. It isn't included
-here, so write your own tests (`make test`) against `openapi.yaml` and BRIEF.md §3
-rather than reverse-engineering ours.
+This builds the image, starts PostgreSQL 16 and the API in the foreground, and listens on `http://localhost:8080`. Stop with `Ctrl+C` (containers are torn down automatically).
 
-`PORT=8081 make run` must expose the service on port 8081; without `PORT`, use 8080. `make test` must run your tests without a separately started service, clean
-up its test dependencies, and exit nonzero on failure. Plain stdout/stderr test
-output is sufficient. Name your agent configuration's location in `README.md`
-so a reviewer can find it regardless of which tool you use.
+To bind a different host port:
 
-Before you tell us you're done, clone your repository fresh into an empty directory and
-run `make run` and `make test` there. That catches a file you forgot to commit, which
-passes on your machine and fails on ours.
+```bash
+PORT=8081 make run
+```
+
+### Run the test suite
+
+```bash
+make test
+```
+
+Runs all unit tests and real PostgreSQL integration/concurrency tests in an isolated Docker Compose project (`listing-moderation-test`) with no port conflict against `make run`, cleans up containers and volumes on exit, and exits nonzero on failure.
+
+## Example API Usage
+
+```bash
+# Health probes
+curl -s http://localhost:8080/livez
+curl -s http://localhost:8080/readyz
+
+# Submit a listing (returns 202 Accepted with status=pending)
+curl -i -X POST http://localhost:8080/v1/listings \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: demo-key-1" \
+  -d '{
+    "seller_id": "s-1005",
+    "title": "iPhone 14 Pro",
+    "description": "Good condition, original box",
+    "price_vnd": 6000000,
+    "category_id": "c-phones"
+  }'
+
+# Poll for moderation outcome
+curl -s http://localhost:8080/v1/listings/<listing-id>
+
+# Apply a human moderator decision (when status is needs_human)
+curl -s -X POST http://localhost:8080/v1/listings/<listing-id>/decision \
+  -H "Content-Type: application/json" \
+  -d '{
+    "decision": "approve",
+    "moderator_id": "mod-1",
+    "note": "Verified seller identity"
+  }'
+```
+
+## Project Layout
+
+```
+├── AGENTS.md            # AI agent configuration & project constraints
+├── ARCHITECTURE.md      # System design, concurrency, probes, production next steps
+├── ASSUMPTIONS.md       # Explicit resolutions for brief ambiguities/contradictions
+├── AI-NOTES.md          # Account of AI-assisted development
+├── Makefile             # run / test contract
+├── Dockerfile
+├── compose.yaml         # Runtime stack (PostgreSQL 16 + API)
+├── compose.test.yaml    # Isolated test stack
+├── openapi.yaml         # Normative HTTP contract
+├── seed/                # Startup seed data (sellers, categories, banned keywords)
+├── src/moderation/
+│   ├── domain/          # Pure models, hashing, and R1–R5 rule engine
+│   ├── ports/           # Storage, job queue, and seed catalog interfaces
+│   ├── adapters/        # PostgreSQL store/queue and JSON seed loader
+│   ├── application/     # ListingService and ModerationWorker
+│   └── api/             # FastAPI routes, schemas, and OpenAPI error handlers
+└── tests/
+    ├── unit/            # Fast pure unit & TestClient contract tests
+    └── integration/     # PostgreSQL end-to-end & concurrency race tests
+```
+
+## Agent Configuration
+
+Project-specific AI agent instructions live in [`AGENTS.md`](./AGENTS.md) at the repository root.
