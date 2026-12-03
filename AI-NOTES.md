@@ -7,6 +7,15 @@ I used an AI coding assistant throughout this exercise while owning the architec
 - **Human-owned:** Selecting Python + FastAPI + PostgreSQL, resolving the deliberate rule contradictions (`R1 > R4`, `R5 > R4`, optional `Idempotency-Key` header), and structuring work into 6 reviewable milestones.
 - **Delegated to AI:** Auditing `BRIEF.md` against `openapi.yaml` and `seed/`, scaffolding modules and SQL queries, writing unit and PostgreSQL concurrency tests, and drafting documentation.
 
+### Milestones
+
+1. **Domain & Rules:** Project config, `AGENTS.md`, pure domain models, canonical hashing, R1–R5 rule engine, and unit tests.
+2. **Ports & Persistence:** Storage/queue/catalog interfaces, JSON seed loader, and PostgreSQL store + `SKIP LOCKED` job queue adapter.
+3. **Application & Worker:** `ListingService`, `ModerationWorker` (retry/backoff, lease expiry, graceful shutdown), and in-memory unit tests.
+4. **HTTP API & Probes:** FastAPI routes, OpenAPI schemas, custom `400`/`422`/`409`/`404` handlers, `/livez` & `/readyz`, and `TestClient` tests.
+5. **Containerization & Integration Tests:** `Dockerfile`, `compose.yaml`, `compose.test.yaml`, `Makefile`, and PostgreSQL concurrency race tests.
+6. **Documentation & Verification:** `ASSUMPTIONS.md`, `ARCHITECTURE.md`, `AI-NOTES.md`, `README.md`, and live `make run` / `PORT=8081` smoke testing.
+
 ## Where the Model Was Wrong and How It Was Caught
 
 1. **Eager Postgres import broke decoupled unit tests:** In Milestone 4, `create_app()` imported `PostgresStore` at module import time even when callers injected an in-memory fake store. Running `pytest tests/unit` on a host without `psycopg` installed immediately failed collection (`ModuleNotFoundError: No module named 'psycopg'`). Fixed by moving the `PostgresStore` import lazily inside `lifespan` when no store is injected.
